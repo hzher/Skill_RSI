@@ -27,6 +27,24 @@ def toml(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+def _start_recorder(recorder):
+    # ThreadingHTTPServer normally abandons daemon request handlers on close.
+    # Codex can exit on response.completed before the upstream stream closes.
+    # Join those handlers so evidence import never races a response.raw writer.
+    recorder.server.daemon_threads = False
+    recorder.server.block_on_close = True
+    thread = threading.Thread(target=recorder.serve, daemon=True)
+    thread.start()
+    return thread
+
+
+def _stop_recorder(recorder, thread, timeout):
+    recorder.server.shutdown()
+    thread.join(timeout=timeout + 5)
+    if thread.is_alive():
+        raise TimeoutError('Codex gateway response recording did not finish before evidence import')
+
+
 class CaptureBoundary:
     """Capabilities exist only at this adapter-owned launch, never at arbitrary hooks."""
     def __init__(self, adapter, *, mcp=False):
@@ -162,11 +180,9 @@ def run(adapter, output, command, project, prompt, resume, options):
                                     public_actions=options.get('public_actions', False),
                                     proxy_mode=api.get('proxy_mode', 'environment'),
                                     timeout=api.get('timeout', options.get('timeout', 900)))
-            thread = threading.Thread(target=recorder.serve, daemon=True)
-            thread.start()
+            thread = _start_recorder(recorder)
             def stop():
-                recorder.server.shutdown()
-                thread.join(timeout=5)
+                _stop_recorder(recorder, thread, api.get('timeout', options.get('timeout', 900)))
             stack.callback(stop)
             if credential_name:
                 env[credential_name] = None

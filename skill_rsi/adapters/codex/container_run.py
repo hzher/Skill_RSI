@@ -26,7 +26,8 @@ def main():
     output = Path(config['output'])
     options = {'command': '/opt/skill-rsi-codex/bin/codex', 'model': config['model'],
         'timeout': config.get('timeout', 1800), 'output': str(output), 'observe': True,
-        'api': {'upstream': config['relay_url'], 'credential_env': 'SKILL_RSI_RELAY_KEY', 'timeout': 300},
+        'api': {'upstream': config['relay_url'], 'credential_env': 'SKILL_RSI_RELAY_KEY',
+                'timeout': 300, 'proxy_mode': 'direct'},
         'native_plugin': False, 'native_plugin_install': False, 'baseline_tools': False,
         'args': ['--sandbox', 'danger-full-access', '--dangerously-bypass-hook-trust',
                  '-c', 'approval_policy="never"', '-c', 'web_search="disabled"',
