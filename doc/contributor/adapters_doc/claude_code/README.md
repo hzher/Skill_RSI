@@ -47,3 +47,25 @@ python -m skillrl.collect --mode independent \
 ```
 
 本次复验两组各通过 4 项，题单检查覆盖 301 题，计划 301 个会话，模型调用为 0。真实本地会话加载、检查点内容的可见性及对恢复质量的影响，按前述场景另行验收。
+
+## 项目接入与回滚（适配器 v2）
+
+在运行 Claude 的 Python 3.11+ 环境安装本仓库。以下命令在所选项目目录执行。已有 v1 注册可用同一条 setup 命令升级。长驻 CLI 在注册后新开会话加载配置，首次真实回调之后再查 doctor。首次使用项目 MCP 时按 Claude 的正常授权流程确认。
+
+```sh
+skill-rsi setup --host claude_code --project .
+skill-rsi doctor --host claude_code --project .
+skill-rsi collect --host claude_code --project . --prompt '报告当前任务' --output /tmp/claude-capture-01
+skill-rsi project receipts --host claude_code --project .
+skill-rsi uninstall --host claude_code --project .
+```
+
+setup 只管理项目内的 hook 和名为 `skill-rsi` 的 MCP 项。doctor 的 `configured` 表示注册，`loaded` 需要实际回调证据。采集目录的 `launch.json.native_init` 保留 CLI 初始化声明的版本、模型、已加载插件和 MCP 连接状态。旧版缺字段时仅记录已观察字段。导入时用 `skill-rsi import --help` 查看公共入口，选择 `claude_code` 的 `session`（原生 transcript）、`cli`（stdout）或 `messages`（显式网关）格式。
+
+要允许读取项目笔记，在 setup 的 JSON 配置中设置 `{"host":"claude_code","observe":true,"checkpoint_paths":["notes/units.txt"],"mcp_paths":["notes/units.txt"]}`。通过 collect 启动时，额外加载一次性恢复插件。它在 PreCompact 对允许文件取摘要，compact 来源的 SessionStart 仅返回同项目、同注册、同会话且字节仍匹配的 UTF-8 内容。单文件上限 8 KiB，总输出上限 32 KiB。相同检查点的重复回调只准备一次恢复内容。回执在项目宿主状态的 observations 下，标注 `hook_response_prepared`。实际模型请求中的可见性须在已配置网关另行核实。直接启动原生 CLI 仍使用注册的公共 hooks/MCP。
+
+卸载前先停用已启用的策略并确认宿主边界。uninstall 返回 `unregistered`，过期 owner 的回调失效。已有用户设置、其他 MCP 项和原生历史继续由其各自的所有者管理。
+
+在仓库根目录运行 `python3 -m unittest discover -s tests/adapters/claude_code -v`，覆盖原生 transcript 的调用关联、注册及回滚、真实 stdio 子进程和跨压缩恢复。
+
+设置 `TEST_CLAUDE_BIN` 为 Claude 可执行文件的绝对路径可同时运行原生 CLI 集成测试。它在临时项目注册 hook 和 MCP、启动 Claude、检查 init 与 doctor，卸载后再次启动并检查实际卸载边界。上游由合成 Messages/SSE 服务提供；跨压缩及重复事件使用确定性的 hook 输入另测。
