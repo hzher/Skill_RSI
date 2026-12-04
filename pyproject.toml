@@ -14,6 +14,10 @@ dependencies = []
 
 [project.optional-dependencies]
 yaml = ["PyYAML>=6"]
+rollout = [
+    "openenv @ git+https://github.com/huggingface/OpenEnv.git@f7a643069b745f9f40824f2408f8f23ce18e4180",
+    "httpx[socks]>=0.28.1",
+]
 
 [project.scripts]
 skill-rsi = "skill_rsi.cli:main"

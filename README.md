@@ -10,6 +10,12 @@ Skill_RSI 面向需要跨多轮、跨天完成的任务。它的目标是从助�
 
 主仓提供统一的 `skill-rsi` CLI、三种宿主适配器、轨迹归档、策略包运行时和对照实验入口。真实生效范围由当前 CLI 版本及宿主回执决定。
 
+**训练轨迹采样。** `skill-rsi rollout` 接入 OpenEnv capture proxy，让 Codex、Claude Code
+或自定义 harness 使用自己的训练模型服务，采集精确 token IDs、采样 logprobs 和 loss mask，
+关联任务评分与文件产物，并按完整 group 导出。需要支持 token 返回的推理引擎；
+无有效训练信号或评分的尝试保留记录；低于 token 级别可用于评测。
+[安装、采样与数据格式](doc/user/06_OpenEnv训练轨迹采样.md)
+
 ## 项目目标
 
 ```mermaid
